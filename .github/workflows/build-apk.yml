@@ -3,7 +3,11 @@ name: Build Android APK
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -32,3 +36,17 @@ jobs:
         with:
           name: ControlCenter-iOS27-LiquidGlass
           path: ControlCenter-iOS27-LiquidGlass.apk
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ControlCenter-iOS27-LiquidGlass.apk --clobber
+          else
+            gh release create "$TAG" ControlCenter-iOS27-LiquidGlass.apk \
+              --title "Control Center iOS 27 (Liquid Glass) $TAG" \
+              --notes "APK Android 100% offline compilado via GitHub Actions (minSdk 24 / targetSdk 35, assinado v2+v3 para testes/sideload)."
+          fi
