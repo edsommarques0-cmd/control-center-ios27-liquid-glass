@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1630" />
+  <title>Control Center iOS 27</title>
+  <style>
+    /* =====================================================================
+       Reset & Tokens dinâmicos do Liquid Glass (100% offline, sem CDN)
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090d16;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Roboto", "Segoe UI", system-ui, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .ios-viewport {
+      --lg-blur: 28px;
+      --lg-sat: 195%;
+      --lg-bright: 1.08;
+      --lg-bg-alpha: 0.22;
+      --lg-rim-top: 0.56;
+      --lg-rim-bottom: 0.22;
+      --lg-border-alpha: 0.28;
+      --lg-shadow-alpha: 0.26;
+      --lg-sheen-opacity: 0.22;
+      --screen-brightness: 1;
+      --mx: 50%;
+      --my: 20%;
+      --safe-top: env(safe-area-inset-top, 16px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      isolation: isolate;
+      background: #090d16;
+    }
+
+    /* Wallpaper */
+    .wallpaper-layer {
+      position: absolute;
+      inset: -20px;
+      z-index: 0;
+      filter: brightness(var(--screen-brightness));
+      transition: filter 0.1s linear, opacity 0.45s ease;
+    }
+
+    .wallpaper-aurora {
+      background:
+        radial-gradient(70% 52% at 20% 16%, rgba(56, 189, 248, 0.92) 0%, transparent 62%),
+        radial-gradient(62% 55% at 86% 24%, rgba(45, 212, 191, 0.85) 0%, transparent 60%),
+        radial-gradient(78% 62% at 72% 84%, rgba(99, 102, 241, 0.88) 0%, transparent 62%),
+        radial-gradient(68% 58% at 16% 80%, rgba(16, 185, 129, 0.72) 0%, transparent 58%),
+        linear-gradient(155deg, #0b1630 0%, #0f2544 45%, #0c1f35 100%);
+    }
+
+    .wallpaper-sunset {
+      background:
+        radial-gradient(72% 52% at 78% 18%, rgba(251, 146, 60, 0.95) 0%, transparent 60%),
+        radial-gradient(64% 54% at 20% 28%, rgba(244, 63, 94, 0.88) 0%, transparent 62%),
+        radial-gradient(72% 56% at 54% 78%, rgba(245, 158, 11, 0.82) 0%, transparent 60%),
+        linear-gradient(160deg, #2b1024 0%, #4c1730 42%, #291321 100%);
+    }
+
+    .wallpaper-obsidian {
+      background:
+        radial-gradient(62% 48% at 75% 20%, rgba(148, 163, 184, 0.42) 0%, transparent 62%),
+        radial-gradient(60% 50% at 24% 42%, rgba(71, 85, 105, 0.48) 0%, transparent 62%),
+        radial-gradient(74% 54% at 60% 84%, rgba(56, 189, 248, 0.28) 0%, transparent 65%),
+        linear-gradient(165deg, #07090e 0%, #111621 48%, #070a10 100%);
+    }
+
+    .wallpaper-ocean {
+      background:
+        radial-gradient(74% 54% at 18% 14%, rgba(34, 211, 238, 0.9) 0%, transparent 62%),
+        radial-gradient(66% 56% at 86% 32%, rgba(2, 132, 199, 0.92) 0%, transparent 64%),
+        radial-gradient(72% 58% at 74% 84%, rgba(15, 118, 110, 0.85) 0%, transparent 60%),
+        linear-gradient(165deg, #042f4b 0%, #083344 52%, #051e34 100%);
+    }
+
+    .wallpaper-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(2px);
+      opacity: 0.72;
+      animation: orbDrift 18s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+    .wallpaper-orb.orb-a {
+      width: 260px; height: 260px; top: 8%; left: -50px;
+      background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.46), rgba(255,255,255,0.03) 68%, transparent);
+    }
+    .wallpaper-orb.orb-b {
+      width: 300px; height: 300px; bottom: 8%; right: -65px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.34), rgba(255,255,255,0.02) 70%, transparent);
+      animation-delay: -6s; animation-duration: 22s;
+    }
+    .wallpaper-orb.orb-c {
+      width: 190px; height: 190px; top: 42%; left: 30%;
+      border: 1.5px solid rgba(255,255,255,0.22);
+      background: linear-gradient(145deg, rgba(255,255,255,0.22), rgba(255,255,255,0.01));
+      animation-delay: -10s; animation-duration: 25s;
+    }
+    @keyframes orbDrift {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(18px, -24px, 0) scale(1.07); }
+    }
+
+    /* Flashlight glow */
+    .flashlight-glow {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(ellipse 95% 58% at 50% 0%, rgba(255, 248, 210, 0.56), rgba(255, 232, 160, 0.14) 48%, transparent 78%);
+      transition: opacity 0.35s ease;
+    }
+    .flashlight-on .flashlight-glow { opacity: 1; }
+
+    /* Tela Inicial */
+    .home-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: calc(var(--safe-top) + 48px) 22px calc(var(--safe-bottom) + 18px);
+      filter: brightness(var(--screen-brightness));
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease;
+    }
+    .cc-is-open .home-screen {
+      transform: scale(0.94);
+      opacity: 0.7;
+    }
+
+    .weather-card {
+      border-radius: 26px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .weather-sun {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #fcd34d, #f97316);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 22px -6px rgba(249, 115, 22, 0.55);
+    }
+
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px 12px;
+      justify-items: center;
+      margin-top: 22px;
+    }
+    .app-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .app-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 18px -6px rgba(0,0,0,0.45), inset 0 1px 0.5px rgba(255,255,255,0.4);
+    }
+    .app-label {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    }
+    .home-dock {
+      border-radius: 32px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+    }
+    .open-cc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 9999px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Liquid Glass Surface */
+    .liquid-glass {
+      position: relative;
+      background: linear-gradient(
+        155deg,
+        rgba(255, 255, 255, calc(var(--lg-bg-alpha) + 0.1)) 0%,
+        rgba(255, 255, 255, var(--lg-bg-alpha)) 48%,
+        rgba(255, 255, 255, calc(var(--lg-bg-alpha) - 0.08)) 100%
+      );
+      backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+      -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+      border: 1px solid rgba(255, 255, 255, var(--lg-border-alpha));
+      box-shadow:
+        0 10px 26px -10px rgba(0, 0, 0, var(--lg-shadow-alpha)),
+        inset 0 1px 0.5px rgba(255, 255, 255, var(--lg-rim-top)),
+        inset 1px 0 0.5px rgba(255, 255, 255, 0.25),
+        inset 0 -1px 0.5px rgba(255, 255, 255, var(--lg-rim-bottom)),
+        inset -1px 0 0.5px rgba(255, 255, 255, 0.11);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease, box-shadow 0.22s ease;
+      overflow: hidden;
+    }
+    .liquid-glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: radial-gradient(
+        200px circle at var(--mx) var(--my),
+        rgba(255, 255, 255, var(--lg-sheen-opacity)),
+        transparent 68%
+      );
+      z-index: 0;
+    }
+    .liquid-glass > * { position: relative; z-index: 1; }
+
+    /* Accessibility & Theme modifiers */
+    .reduce-transparency .liquid-glass {
+      background: rgba(34, 38, 46, 0.94) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-color: rgba(255, 255, 255, 0.24) !important;
+    }
+    .reduce-transparency .liquid-glass::before { opacity: 0 !important; }
+    .reduce-transparency .cc-backdrop {
+      background: rgba(12, 15, 22, 0.78) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    .ios-dark-tint .cc-backdrop { background: rgba(3, 6, 12, 0.48); }
+    .ios-dark-tint .liquid-glass {
+      background: linear-gradient(155deg, rgba(24, 30, 44, 0.56) 0%, rgba(18, 22, 34, 0.48) 55%, rgba(12, 16, 26, 0.42) 100%);
+    }
+
+    /* Dynamic Island Toast */
+    .dynamic-island {
+      position: fixed;
+      top: calc(var(--safe-top) + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      min-width: 112px;
+      height: 30px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      background: rgba(6, 8, 12, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #fff;
+      transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: calc(100vw - 32px);
+    }
+    .dynamic-island.expanded {
+      min-width: 220px;
+      height: 36px;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    .island-dots {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 64px;
+    }
+    .island-dot-a { width: 9px; height: 9px; border-radius: 9999px; background: #1e293b; border: 1px solid rgba(255,255,255,0.12); }
+    .island-dot-b { width: 9px; height: 9px; border-radius: 9999px; background: #1e1b4b; border: 1px solid rgba(96,165,250,0.3); }
+    .island-media {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+    .dynamic-island.expanded .island-dots { display: none; }
+    .dynamic-island.expanded .island-media { display: flex; }
+    .island-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .island-right {
+      font-size: 11px;
+      font-weight: 600;
+      color: #7dd3fc;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .eq-wrap {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+    .eq-bar {
+      width: 2.5px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      animation: eqBar 0.8s ease-in-out infinite;
+    }
+    .eq-bar:nth-child(2) { animation-delay: -0.25s; background: #a78bfa; }
+    .eq-bar:nth-child(3) { animation-delay: -0.5s; background: #34d399; }
+    .eq-paused .eq-bar { animation-play-state: paused; height: 4px !important; }
+    @keyframes eqBar { 0%, 100% { height: 4px; } 50% { height: 13px; } }
+
+    /* Control Center Backdrop */
+    .cc-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: rgba(6, 10, 18, 0.2);
+      backdrop-filter: blur(calc(var(--lg-blur) * 0.45)) saturate(125%);
+      -webkit-backdrop-filter: blur(calc(var(--lg-blur) * 0.45)) saturate(125%);
+      display: flex;
+      flex-direction: column;
+      transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+    }
+    .cc-backdrop.cc-closed {
+      opacity: 0;
+      transform: translateY(-28px) scale(1.05);
+      pointer-events: none;
+    }
+
+    .cc-inner {
+      width: 100%;
+      max-width: 460px;
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: calc(var(--safe-top) + 46px) 16px calc(var(--safe-bottom) + 12px);
+    }
+
+    .cc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding: 0 2px;
+    }
+    .cc-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-circle-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pill-done-btn {
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+    }
+    .pill-done-btn.show { display: flex; }
+    .cc-page-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .cc-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 10px;
+    }
+    .cc-scroll::-webkit-scrollbar { display: none; }
+
+    .cc-page {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      animation: pageFade 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cc-page.active { display: flex; }
+    @keyframes pageFade {
+      from { opacity: 0; transform: translateY(8px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Grid layouts */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .stack-col { display: flex; flex-direction: column; gap: 13px; }
+
+    /* Tiles */
+    .cc-tile-wrap { position: relative; }
+    .tile-btn:active { transform: scale(0.93); }
+    .tile-btn.active-white {
+      background: rgba(255, 255, 255, 0.92) !important;
+      color: #0b1220 !important;
+      border-color: rgba(255, 255, 255, 0.95) !important;
+      box-shadow: 0 8px 20px -8px rgba(255,255,255,0.45), inset 0 1px 1px rgba(255,255,255,1) !important;
+    }
+    .tile-btn.active-blue {
+      background: linear-gradient(155deg, #2b9cff, #007aff) !important;
+      color: #ffffff !important;
+      border-color: rgba(145, 206, 255, 0.72) !important;
+      box-shadow: 0 8px 20px -8px rgba(0,122,255,0.65), inset 0 1px 0.5px rgba(255,255,255,0.55) !important;
+    }
+    .tile-btn.active-green {
+      background: linear-gradient(155deg, #4ade80, #22c55e) !important;
+      color: #062812 !important;
+      border-color: rgba(187, 247, 208, 0.7) !important;
+      box-shadow: 0 8px 20px -8px rgba(34,197,94,0.55), inset 0 1px 0.5px rgba(255,255,255,0.55) !important;
+    }
+    .tile-btn.active-orange {
+      background: linear-gradient(155deg, #ffb340, #ff9500) !important;
+      color: #2b1600 !important;
+      border-color: rgba(255, 224, 170, 0.75) !important;
+      box-shadow: 0 8px 20px -8px rgba(255,149,0,0.6), inset 0 1px 0.5px rgba(255,255,255,0.55) !important;
+    }
+    .tile-btn.active-yellow {
+      background: linear-gradient(155deg, #ffe066, #ffcc00) !important;
+      color: #2a2000 !important;
+      border-color: rgba(255, 243, 176, 0.85) !important;
+      box-shadow: 0 8px 20px -8px rgba(255,204,0,0.6), inset 0 1px 0.5px rgba(255,255,255,0.7) !important;
+    }
+    .tile-btn.active-indigo {
+      background: linear-gradient(155deg, #8b89ff, #5e5ce6) !important;
+      color: #ffffff !important;
+      border-color: rgba(208, 207, 255, 0.72) !important;
+      box-shadow: 0 8px 20px -8px rgba(94,92,230,0.65), inset 0 1px 0.5px rgba(255,255,255,0.45) !important;
+    }
+    .tile-btn.active-red {
+      background: linear-gradient(155deg, #ff6b6b, #ff3b30) !important;
+      color: #ffffff !important;
+      border-color: rgba(255, 180, 175, 0.75) !important;
+      box-shadow: 0 8px 20px -8px rgba(255,59,48,0.6), inset 0 1px 0.5px rgba(255,255,255,0.45) !important;
+    }
+
+    /* Connectivity cluster */
+    .conn-card {
+      border-radius: 30px;
+      padding: 11px;
+      height: 162px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      place-items: center;
+    }
+    .conn-dot-btn {
+      width: 100%;
+      height: 100%;
+      max-width: 66px;
+      max-height: 66px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff;
+      transition: transform 0.18s ease, background 0.2s ease;
+    }
+    .conn-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      padding: 12px;
+      place-items: center;
+    }
+    .mini-ind {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 7px;
+      font-weight: 700;
+    }
+
+    /* Media mini card */
+    .media-mini {
+      border-radius: 30px;
+      padding: 13px;
+      height: 162px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .media-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .album-art {
+      width: 46px; height: 46px; border-radius: 13px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 18px -6px rgba(0,0,0,0.45);
+      flex-shrink: 0;
+    }
+    .airplay-btn {
+      width: 30px; height: 30px; border-radius: 9999px;
+      background: rgba(255,255,255,0.16);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .track-title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-artist { font-size: 11.5px; color: rgba(255,255,255,0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .progress-bar { width: 100%; height: 3.5px; border-radius: 9999px; background: rgba(255,255,255,0.22); overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; background: rgba(255,255,255,0.92); border-radius: 9999px; transition: width 0.25s linear; }
+    .media-controls { display: flex; align-items: center; justify-content: space-between; padding: 0 6px; }
+
+    /* Middle row */
+    .sq-tile {
+      width: 100%;
+      height: 74px;
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .focus-pill {
+      width: 100%;
+      height: 74px;
+      border-radius: 26px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-align: left;
+    }
+    .focus-icon-wrap {
+      width: 42px; height: 42px; border-radius: 9999px;
+      background: rgba(255,255,255,0.16);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Vertical sliders */
+    .v-slider {
+      position: relative;
+      touch-action: none;
+      cursor: ns-resize;
+      border-radius: 28px;
+      height: 161px;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .v-slider.stretching-up { transform: scaleX(0.95) scaleY(1.04) translateY(-3px); }
+    .v-slider.stretching-down { transform: scaleX(0.95) scaleY(1.04) translateY(3px); }
+    .v-slider-fill {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 60%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(241,245,249,0.9) 100%);
+      border-radius: 0 0 27px 27px;
+      pointer-events: none;
+      transition: height 0.04s linear;
+    }
+    .v-slider-icon {
+      position: absolute;
+      left: 50%; bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 3; pointer-events: none;
+      transition: color 0.15s ease;
+    }
+    .v-slider-pct {
+      position: absolute;
+      top: 12px; left: 50%;
+      transform: translateX(-50%);
+      font-size: 11.5px; font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      z-index: 3; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease, color 0.15s ease;
+    }
+    .v-slider.dragging .v-slider-pct { opacity: 0.94; }
+
+    /* Quick tiles */
+    .quick-btn {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wide-tile {
+      width: 100%;
+      height: 62px;
+      border-radius: 24px;
+      padding: 0 13px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+    }
+    .wide-icon {
+      width: 34px; height: 34px; border-radius: 9999px;
+      background: rgba(255,255,255,0.16);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Siri pill */
+    .siri-pill {
+      width: 100%;
+      height: 62px;
+      border-radius: 9999px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+    }
+    .siri-ring {
+      position: relative;
+      width: 42px; height: 42px;
+      border-radius: 9999px;
+      padding: 2.5px;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .siri-halo {
+      position: absolute;
+      inset: -35%;
+      background: conic-gradient(from 0deg, #38bdf8, #a78bfa, #f472b6, #fb923c, #38bdf8);
+      animation: spinSlow 4s linear infinite;
+    }
+    .siri-core {
+      position: relative;
+      width: 100%; height: 100%;
+      border-radius: 9999px;
+      background: rgba(9, 13, 22, 0.84);
+      display: flex; align-items: center; justify-content: center;
+    }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+
+    /* Edit mode */
+    @keyframes iosJiggle {
+      0% { transform: rotate(-1.1deg); }
+      50% { transform: rotate(1.1deg); }
+      100% { transform: rotate(-1.1deg); }
+    }
+    .edit-mode .cc-tile-wrap { animation: iosJiggle 0.34s ease-in-out infinite; }
+    .edit-mode .cc-tile-wrap:nth-child(2n) { animation-delay: -0.14s; }
+    .remove-badge {
+      display: none;
+      position: absolute;
+      top: -6px; left: -6px;
+      width: 22px; height: 22px;
+      border-radius: 9999px;
+      background: rgba(255,255,255,0.94);
+      color: #0f172a;
+      font-weight: 700; font-size: 14px;
+      align-items: center; justify-content: center;
+      z-index: 20;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+    }
+    .edit-mode .remove-badge { display: flex; }
+
+    /* Bottom nav */
+    .cc-footer {
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .page-tabs {
+      border-radius: 9999px;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .page-tab {
+      padding: 7px 14px;
+      border-radius: 9999px;
+      color: rgba(255,255,255,0.62);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .page-tab.active {
+      background: rgba(255,255,255,0.24);
+      color: #ffffff;
+    }
+    .home-bar {
+      width: 136px;
+      height: 5px;
+      border-radius: 9999px;
+      background: rgba(255,255,255,0.75);
+    }
+
+    /* Cards on Media/Home pages */
+    .panel-card {
+      border-radius: 30px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .output-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.09);
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+    .output-btn.active { background: rgba(255,255,255,0.24); }
+    .scene-btn {
+      height: 52px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.14);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .home-tile {
+      height: 100px;
+      border-radius: 26px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+    }
+
+    /* Overlays & Bottom Sheet (Lab) */
+    .cc-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(5, 8, 15, 0.42);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.26s ease;
+    }
+    .cc-overlay.open { opacity: 1; pointer-events: auto; }
+    .cc-overlay.sheet-mode {
+      align-items: flex-end;
+      padding: 12px;
+      padding-bottom: calc(var(--safe-bottom) + 12px);
+    }
+    .overlay-card {
+      width: 100%;
+      max-width: 340px;
+      border-radius: 34px;
+      padding: 20px;
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cc-overlay.open .overlay-card { transform: translateY(0) scale(1); }
+    .sheet-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 78vh;
+      overflow-y: auto;
+      border-radius: 34px;
+      padding: 20px;
+      transform: translateY(36px);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cc-overlay.open .sheet-card { transform: translateY(0); }
+
+    .ov-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .ov-close {
+      width: 30px; height: 30px; border-radius: 9999px;
+      background: rgba(255,255,255,0.16);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+    }
+    .conn-ov-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      text-align: center;
+    }
+    .conn-ov-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .conn-ov-circle {
+      width: 58px; height: 58px; border-radius: 9999px;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.16);
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Lab Controls */
+    .lab-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255,255,255,0.65);
+      margin: 14px 0 8px;
+    }
+    .lab-toggle-btn {
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .lab-badge { font-family: ui-monospace, monospace; font-size: 11px; color: rgba(255,255,255,0.65); }
+    .lab-badge.on { color: #7dd3fc; }
+    .wp-swatch {
+      border-radius: 14px;
+      padding: 4px;
+      border: 2px solid transparent;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      font-size: 11px; color: rgba(255,255,255,0.75);
+    }
+    .wp-swatch.active { border-color: #7dd3fc; color: #fff; font-weight: 600; }
+    .wp-swatch-box { width: 100%; height: 34px; border-radius: 10px; }
+    .lab-slider-row { display: block; margin-bottom: 10px; }
+    .lab-slider-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .lab-range { width: 100%; accent-color: #38bdf8; }
+    .btn-primary {
+      width: 100%; padding: 12px; border-radius: 16px;
+      background: linear-gradient(155deg, #2b9cff, #007aff);
+      color: #fff; font-size: 13px; font-weight: 600;
+    }
+    .btn-ghost {
+      width: 100%; padding: 12px; border-radius: 16px;
+      background: rgba(255,255,255,0.14);
+      color: #fff; font-size: 13px; font-weight: 600;
+    }
+    .siri-orb-big {
+      position: relative; width: 96px; height: 96px; border-radius: 9999px;
+      padding: 4px; overflow: hidden; margin: 0 auto;
+      animation: siriWave 1.6s ease-in-out infinite;
+    }
+    @keyframes siriWave { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+    @keyframes recPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .rec-dot { animation: recPulse 1.1s ease-in-out infinite; }
+    .power-track {
+      position: relative; height: 56px; border-radius: 9999px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13.5px; font-weight: 600;
+    }
+    .power-knob {
+      position: absolute; left: 6px; width: 44px; height: 44px;
+      border-radius: 9999px; background: #fff; color: #e11d48;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .siri-chip {
+      padding: 7px 12px; border-radius: 9999px;
+      background: rgba(255,255,255,0.16); font-size: 11.5px; font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div id="iosViewport" class="ios-viewport cc-is-open">
+
+    <!-- Wallpaper -->
+    <div id="wallpaperLayer" class="wallpaper-layer wallpaper-aurora">
+      <div class="wallpaper-orb orb-a"></div>
+      <div class="wallpaper-orb orb-b"></div>
+      <div class="wallpaper-orb orb-c"></div>
+    </div>
+
+    <div class="flashlight-glow"></div>
+
+    <!-- Dynamic Island Toast -->
+    <button id="dynamicIsland" type="button" class="dynamic-island" aria-label="Dynamic Island">
+      <span class="island-dots">
+        <span class="island-dot-a"></span>
+        <span class="island-dot-b"></span>
+      </span>
+      <span class="island-media">
+        <span id="islandEq" class="eq-wrap eq-paused">
+          <span class="eq-bar"></span>
+          <span class="eq-bar"></span>
+          <span class="eq-bar"></span>
+        </span>
+        <span id="islandText" class="island-text">Liquid Glass</span>
+        <span id="islandRight" class="island-right"></span>
+      </span>
+    </button>
+
+    <!-- Tela Inicial -->
+    <div class="home-screen">
+      <div>
+        <div class="liquid-glass weather-card">
+          <div>
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.78;font-weight:700;">iOS 27 · Liquid Glass</div>
+            <div id="homeClock" style="font-size:34px;font-weight:600;line-height:1.1;margin-top:2px;font-variant-numeric:tabular-nums;">09:41</div>
+            <div style="font-size:12.5px;opacity:0.82;margin-top:2px;">26° · Parcialmente nublado</div>
+          </div>
+          <div class="weather-sun">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          </div>
+        </div>
+
+        <div class="home-grid">
+          <div class="app-item">
+            <div class="app-icon" style="background:linear-gradient(135deg,#38bdf8,#2563eb);"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="4"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+            <span class="app-label">Agenda</span>
+          </div>
+          <div class="app-item">
+            <div class="app-icon" style="background:linear-gradient(135deg,#34d399,#16a34a);"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+            <span class="app-label">Mensagens</span>
+          </div>
+          <div class="app-item">
+            <div class="app-icon" style="background:linear-gradient(135deg,#fb7185,#db2777);"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+            <span class="app-label">Música</span>
+          </div>
+          <div class="app-item">
+            <div class="app-icon" style="background:linear-gradient(135deg,#fcd34d,#ea580c);"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg></div>
+            <span class="app-label">Fotos</span>
+          </div>
+          <div class="app-item">
+            <div class="app-icon" style="background:linear-gradient(135deg,#818cf8,#7c3aed);"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div>
+            <span class="app-label">Relógio</span>
+          </div>
+          <div class="app-item">
+            <div class="app-icon" style="background:linear-gradient(135deg,#2dd4bf,#0284c7);"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+            <span class="app-label">Mapas</span>
+          </div>
+          <div class="app-item">
+            <button type="button" id="openLabFromHome" class="app-icon" style="background:linear-gradient(135deg,#64748b,#334155);"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+            <span class="app-label">Ajustes</span>
+          </div>
+          <div class="app-item">
+            <div class="app-icon" style="background:linear-gradient(135deg,#e879f9,#7e22ce);"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+            <span class="app-label">Atalhos</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;justify-content:center;">
+          <button id="openCCFromHome" type="button" class="liquid-glass open-cc-pill tile-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+            Abrir Central de Controle
+          </button>
+        </div>
+        <div class="liquid-glass home-dock">
+          <div class="app-icon" style="width:52px;height:52px;background:linear-gradient(135deg,#34d399,#16a34a);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+          <div class="app-icon" style="width:52px;height:52px;background:linear-gradient(135deg,#38bdf8,#2563eb);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></div>
+          <div class="app-icon" style="width:52px;height:52px;background:linear-gradient(135deg,#fcd34d,#ea580c);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+          <div class="app-icon" style="width:52px;height:52px;background:linear-gradient(135deg,#475569,#1e293b);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Control Center Backdrop -->
+    <div id="ccBackdrop" class="cc-backdrop">
+      <div class="cc-inner">
+
+        <!-- Header -->
+        <div class="cc-header">
+          <div class="cc-header-left">
+            <button id="ccAddBtn" type="button" class="liquid-glass tile-btn icon-circle-btn" aria-label="Adicionar ou editar controles">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button id="ccEditToggleBtn" type="button" class="liquid-glass tile-btn pill-done-btn">Concluir</button>
+          </div>
+          <span id="ccPageLabel" class="cc-page-title">Favoritos</span>
+          <div style="display:flex;gap:8px;">
+            <button id="openLabBtn" type="button" class="liquid-glass tile-btn icon-circle-btn" aria-label="Laboratório Liquid Glass">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            </button>
+            <button id="ccPowerBtn" type="button" class="liquid-glass tile-btn icon-circle-btn" aria-label="Energia">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Páginas -->
+        <div class="cc-scroll">
+
+          <!-- Página 1: Favoritos -->
+          <div id="ccPageFavorites" class="cc-page active">
+            <div class="grid-2">
+              <!-- Conectividade 2x2 -->
+              <div class="cc-tile-wrap">
+                <div class="liquid-glass conn-card">
+                  <button type="button" data-toggle="airplane" class="tile-btn conn-dot-btn" aria-label="Modo Avião">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+                  </button>
+                  <button type="button" data-toggle="cellular" class="tile-btn active-green conn-dot-btn" aria-label="Dados Celulares">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M19.1 4.9c3.9 3.9 3.9 10.3 0 14.2M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
+                  </button>
+                  <button type="button" data-toggle="wifi" class="tile-btn active-blue conn-dot-btn" aria-label="Wi-Fi">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 8.5a16 16 0 0 1 20 0"/><path d="M5.5 12.5a11 11 0 0 1 13 0"/><path d="M9 16.2a6 6 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+                  </button>
+                  <button id="expandConnBtn" type="button" class="tile-btn conn-dot-btn conn-mini-grid" aria-label="Expandir Conectividade">
+                    <span id="miniBt" class="mini-ind" style="background:#38bdf8;"></span>
+                    <span id="miniAirdrop" class="mini-ind" style="background:#7dd3fc;"></span>
+                    <span id="miniHotspot" class="mini-ind" style="background:rgba(255,255,255,0.28);"></span>
+                    <span class="mini-ind" style="background:rgba(255,255,255,0.24);">••</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Mídia -->
+              <div class="cc-tile-wrap">
+                <div class="liquid-glass media-mini">
+                  <div class="media-top">
+                    <div id="albumArtMini" class="album-art" style="background:linear-gradient(135deg,#38bdf8,#818cf8 55%,#f472b6);">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                    </div>
+                    <button type="button" id="airplayQuickBtn" class="airplay-btn tile-btn" aria-label="Saída de áudio">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"/><polygon points="12 15 17 21 7 21 12 15" fill="currentColor" stroke="none"/></svg>
+                    </button>
+                  </div>
+                  <div>
+                    <div id="trackTitleMini" class="track-title">Vidro Líquido</div>
+                    <div id="trackArtistMini" class="track-artist">Aurora Synth</div>
+                    <div class="progress-bar"><div id="trackProgressMini" class="progress-fill" style="width:34%;"></div></div>
+                  </div>
+                  <div class="media-controls">
+                    <button type="button" data-media="prev" class="tile-btn" aria-label="Anterior"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="2.4" height="16" rx="1"/></svg></button>
+                    <button type="button" data-media="play" id="mediaPlayBtnMini" class="tile-btn" aria-label="Play ou Pausar"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></button>
+                    <button type="button" data-media="next" class="tile-btn" aria-label="Próxima"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="16.6" y="4" width="2.4" height="16" rx="1"/></svg></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Linha 2: Tiles + Sliders verticais -->
+            <div class="grid-2">
+              <div class="stack-col">
+                <div class="grid-2">
+                  <div class="cc-tile-wrap" data-tile-id="rotation">
+                    <button type="button" class="remove-badge" data-remove="rotation">−</button>
+                    <button type="button" data-toggle="rotation" class="liquid-glass tile-btn sq-tile" aria-label="Bloqueio de Rotação">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/><rect x="9.5" y="11" width="5" height="4" rx="1"/><path d="M10.5 11v-1a1.5 1.5 0 0 1 3 0v1"/></svg>
+                    </button>
+                  </div>
+                  <div class="cc-tile-wrap" data-tile-id="mirror">
+                    <button type="button" class="remove-badge" data-remove="mirror">−</button>
+                    <button type="button" data-toggle="mirror" class="liquid-glass tile-btn sq-tile" aria-label="Espelhar Tela">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="14" height="10" rx="2"/><rect x="8" y="10" width="14" height="10" rx="2"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="cc-tile-wrap" data-tile-id="focus">
+                  <button type="button" class="remove-badge" data-remove="focus">−</button>
+                  <button id="focusPillBtn" type="button" class="liquid-glass tile-btn focus-pill">
+                    <span id="focusIconWrap" class="focus-icon-wrap">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    </span>
+                    <span style="min-width:0;">
+                      <span style="display:block;font-size:13.5px;font-weight:600;line-height:1.2;">Foco</span>
+                      <span id="focusLabel" style="display:block;font-size:11.5px;opacity:0.74;">Desativado</span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div id="brightnessSlider" class="liquid-glass v-slider" role="slider" aria-label="Brilho" aria-valuemin="0" aria-valuemax="100" aria-valuenow="78">
+                  <span id="brightnessPct" class="v-slider-pct">78%</span>
+                  <div id="brightnessFill" class="v-slider-fill" style="height:78%;"></div>
+                  <span id="brightnessIcon" class="v-slider-icon" style="color:#0f172a;">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>
+                  </span>
+                </div>
+                <div id="volumeSlider" class="liquid-glass v-slider" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="56">
+                  <span id="volumePct" class="v-slider-pct">56%</span>
+                  <div id="volumeFill" class="v-slider-fill" style="height:56%;"></div>
+                  <span id="volumeIcon" class="v-slider-icon" style="color:#0f172a;">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path id="volWave1" d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path id="volWave2" d="M18.9 5.1a9.5 9.5 0 0 1 0 13.8"/></svg>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Linha 3: Controles rápidos -->
+            <div class="grid-4">
+              <div class="cc-tile-wrap" data-tile-id="flashlight">
+                <button type="button" class="remove-badge" data-remove="flashlight">−</button>
+                <button type="button" data-toggle="flashlight" class="liquid-glass tile-btn quick-btn" aria-label="Lanterna">
+                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" y1="6" x2="18" y2="6"/><line x1="12" y1="12" x2="12" y2="14"/></svg>
+                </button>
+              </div>
+              <div class="cc-tile-wrap" data-tile-id="timer">
+                <button type="button" class="remove-badge" data-remove="timer">−</button>
+                <button type="button" data-toggle="timer" class="liquid-glass tile-btn quick-btn" aria-label="Timer">
+                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>
+                </button>
+              </div>
+              <div class="cc-tile-wrap" data-tile-id="calculator">
+                <button type="button" class="remove-badge" data-remove="calculator">−</button>
+                <button type="button" data-action="calculator" class="liquid-glass tile-btn quick-btn" aria-label="Calculadora">
+                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="6" x2="16" y2="6"/><circle cx="8.5" cy="12" r="0.8" fill="currentColor"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/><circle cx="15.5" cy="12" r="0.8" fill="currentColor"/><circle cx="8.5" cy="16" r="0.8" fill="currentColor"/><circle cx="12" cy="16" r="0.8" fill="currentColor"/><circle cx="15.5" cy="16" r="0.8" fill="currentColor"/></svg>
+                </button>
+              </div>
+              <div class="cc-tile-wrap" data-tile-id="camera">
+                <button type="button" class="remove-badge" data-remove="camera">−</button>
+                <button type="button" data-action="camera" class="liquid-glass tile-btn quick-btn" aria-label="Câmera">
+                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Linha 4 -->
+            <div class="grid-2">
+              <div class="cc-tile-wrap" data-tile-id="lowpower">
+                <button type="button" class="remove-badge" data-remove="lowpower">−</button>
+                <button type="button" data-toggle="lowpower" class="liquid-glass tile-btn wide-tile">
+                  <span class="wide-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><rect x="5" y="10" width="6" height="4" rx="0.6" fill="currentColor"/></svg></span>
+                  <span style="font-size:12.5px;font-weight:600;line-height:1.2;">Economia<br><span style="font-size:11px;font-weight:400;opacity:0.76;">de energia</span></span>
+                </button>
+              </div>
+              <div class="cc-tile-wrap" data-tile-id="recording">
+                <button type="button" class="remove-badge" data-remove="recording">−</button>
+                <button type="button" data-toggle="recording" class="liquid-glass tile-btn wide-tile">
+                  <span class="wide-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle id="recDotIcon" cx="12" cy="12" r="4" fill="currentColor"/></svg></span>
+                  <span style="font-size:12.5px;font-weight:600;line-height:1.2;">Gravar<br><span id="recSubLabel" style="font-size:11px;font-weight:400;opacity:0.76;">tela</span></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Siri Pill -->
+            <div class="cc-tile-wrap" data-tile-id="siri">
+              <button type="button" class="remove-badge" data-remove="siri">−</button>
+              <button id="siriTriggerBtn" type="button" class="liquid-glass tile-btn siri-pill">
+                <span class="siri-ring">
+                  <span class="siri-halo"></span>
+                  <span class="siri-core">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/></svg>
+                  </span>
+                </span>
+                <span style="flex:1;min-width:0;">
+                  <span style="display:block;font-size:14px;font-weight:600;">Inteligência &amp; Siri</span>
+                  <span style="display:block;font-size:11.5px;opacity:0.72;">Toque para comando por voz</span>
+                </span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="opacity:0.7;"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Página 2: Mídia -->
+          <div id="ccPageMedia" class="cc-page">
+            <div class="liquid-glass panel-card">
+              <div style="display:flex;align-items:center;gap:14px;">
+                <div id="albumArtLarge" class="album-art" style="width:68px;height:68px;border-radius:18px;background:linear-gradient(135deg,#38bdf8,#818cf8 55%,#f472b6);">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                </div>
+                <div style="min-width:0;flex:1;">
+                  <div id="trackTitleLarge" style="font-size:17px;font-weight:600;">Vidro Líquido</div>
+                  <div id="trackArtistLarge" style="font-size:13px;opacity:0.76;">Aurora Synth · iOS 27</div>
+                  <div style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 9px;border-radius:9999px;background:rgba(255,255,255,0.16);font-size:11px;font-weight:600;">
+                    <span style="width:6px;height:6px;border-radius:9999px;background:#34d399;"></span>
+                    <span id="audioOutputLabel">AirPods Pro</span>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <input id="mediaScrubber" type="range" min="0" max="100" value="34" style="width:100%;accent-color:#fff;" />
+                <div style="display:flex;justify-content:space-between;font-size:11.5px;opacity:0.75;font-variant-numeric:tabular-nums;margin-top:4px;">
+                  <span id="mediaTimeCur">1:12</span>
+                  <span id="mediaTimeTotal">3:31</span>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:center;gap:34px;">
+                <button type="button" data-media="prev" class="tile-btn"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="2.5" height="16" rx="1"/></svg></button>
+                <button type="button" data-media="play" id="mediaPlayBtnLarge" class="tile-btn" style="width:60px;height:60px;border-radius:9999px;background:#fff;color:#0f172a;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(0,0,0,0.3);"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg></button>
+                <button type="button" data-media="next" class="tile-btn"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="16.5" y="4" width="2.5" height="16" rx="1"/></svg></button>
+              </div>
+            </div>
+
+            <div class="liquid-glass panel-card" style="gap:8px;">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;opacity:0.72;">Saída de áudio</div>
+              <button type="button" data-output="AirPods Pro" class="tile-btn output-btn active"><span>AirPods Pro (Cancel. Ativo)</span><span style="font-size:11.5px;color:#7dd3fc;">Ativo</span></button>
+              <button type="button" data-output="iPhone" class="tile-btn output-btn"><span>Alto-falante</span><span style="font-size:11.5px;"></span></button>
+              <button type="button" data-output="HomePod Sala" class="tile-btn output-btn"><span>HomePod mini · Sala</span><span style="font-size:11.5px;"></span></button>
+            </div>
+          </div>
+
+          <!-- Página 3: Casa -->
+          <div id="ccPageHome" class="cc-page">
+            <div class="liquid-glass panel-card" style="gap:10px;">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;opacity:0.72;">Cenas rápidas</div>
+              <div class="grid-2">
+                <button type="button" data-scene="Bom Dia" class="tile-btn scene-btn"><span style="width:10px;height:10px;border-radius:9999px;background:#fcd34d;"></span>Bom Dia</button>
+                <button type="button" data-scene="Cinema" class="tile-btn scene-btn"><span style="width:10px;height:10px;border-radius:9999px;background:#818cf8;"></span>Cinema</button>
+                <button type="button" data-scene="Trabalho" class="tile-btn scene-btn"><span style="width:10px;height:10px;border-radius:9999px;background:#38bdf8;"></span>Trabalho</button>
+                <button type="button" data-scene="Boa Noite" class="tile-btn scene-btn"><span style="width:10px;height:10px;border-radius:9999px;background:#c084fc;"></span>Boa Noite</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <button type="button" data-home="lampSala" class="liquid-glass tile-btn home-tile active-yellow">
+                <div style="display:flex;justify-content:space-between;width:100%;"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M9 21h6m-5-4h4a5 5 0 1 0-4 0z"/></svg><span style="font-size:11px;font-weight:700;opacity:0.85;">100%</span></div>
+                <div><div style="font-size:14px;font-weight:600;">Luz Sala</div><div style="font-size:11.5px;opacity:0.78;">Ligada</div></div>
+              </button>
+              <button type="button" data-home="acQuarto" class="liquid-glass tile-btn home-tile active-blue">
+                <div style="display:flex;justify-content:space-between;width:100%;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg><span style="font-size:11px;font-weight:700;opacity:0.9;">22°C</span></div>
+                <div><div style="font-size:14px;font-weight:600;">Clima Quarto</div><div style="font-size:11.5px;opacity:0.84;">Resfriando</div></div>
+              </button>
+              <button type="button" data-home="cortinas" class="liquid-glass tile-btn home-tile">
+                <div style="display:flex;justify-content:space-between;width:100%;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg><span style="font-size:11px;font-weight:700;opacity:0.8;">Fech.</span></div>
+                <div><div style="font-size:14px;font-weight:600;">Cortinas</div><div style="font-size:11.5px;opacity:0.75;">Fechadas</div></div>
+              </button>
+              <button type="button" data-home="fechadura" class="liquid-glass tile-btn home-tile active-green">
+                <div style="display:flex;justify-content:space-between;width:100%;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span style="font-size:11px;font-weight:700;opacity:0.85;">OK</span></div>
+                <div><div style="font-size:14px;font-weight:600;">Entrada</div><div style="font-size:11.5px;opacity:0.82;">Trancada</div></div>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Rodapé -->
+        <div class="cc-footer">
+          <div class="liquid-glass page-tabs" role="tablist">
+            <button type="button" data-page="favorites" class="page-tab active"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>Favoritos</span></button>
+            <button type="button" data-page="media" class="page-tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Mídia</span></button>
+            <button type="button" data-page="home" class="page-tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Casa</span></button>
+          </div>
+          <button id="homeBarCloseCC" type="button" class="home-bar" aria-label="Voltar para a Tela Inicial"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay: Conectividade -->
+    <div id="connOverlay" class="cc-overlay">
+      <div class="liquid-glass overlay-card">
+        <div class="ov-header">
+          <span style="font-size:15px;font-weight:600;">Conectividade</span>
+          <button type="button" data-close-overlay="connOverlay" class="ov-close">✕</button>
+        </div>
+        <div class="conn-ov-grid">
+          <button type="button" data-toggle="airplane" class="conn-ov-item"><span data-sync="airplane" class="tile-btn conn-ov-circle"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></span><span style="font-size:12.5px;font-weight:600;">Modo Avião</span><span id="subAirplane" style="font-size:11px;opacity:0.68;">Desativado</span></button>
+          <button type="button" data-toggle="cellular" class="conn-ov-item"><span data-sync="cellular" class="tile-btn active-green conn-ov-circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M19.1 4.9c3.9 3.9 3.9 10.3 0 14.2M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></span><span style="font-size:12.5px;font-weight:600;">Celular</span><span id="subCellular" style="font-size:11px;opacity:0.68;">5G Ativo</span></button>
+          <button type="button" data-toggle="wifi" class="conn-ov-item"><span data-sync="wifi" class="tile-btn active-blue conn-ov-circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 8.5a16 16 0 0 1 20 0"/><path d="M5.5 12.5a11 11 0 0 1 13 0"/><path d="M9 16.2a6 6 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor" stroke="none"/></svg></span><span style="font-size:12.5px;font-weight:600;">Wi-Fi</span><span id="subWifi" style="font-size:11px;opacity:0.68;">LiquidNet_6E</span></button>
+          <button type="button" data-toggle="bluetooth" class="conn-ov-item"><span data-sync="bluetooth" class="tile-btn active-blue conn-ov-circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg></span><span style="font-size:12.5px;font-weight:600;">Bluetooth</span><span id="subBluetooth" style="font-size:11px;opacity:0.68;">AirPods Pro</span></button>
+          <button type="button" data-toggle="airdrop" class="conn-ov-item"><span data-sync="airdrop" class="tile-btn active-blue conn-ov-circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5.6 17.4a9 9 0 1 1 12.8 0"/><path d="M8.5 14.5a5 5 0 1 1 7 0"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg></span><span style="font-size:12.5px;font-weight:600;">AirDrop</span><span id="subAirdrop" style="font-size:11px;opacity:0.68;">Contatos</span></button>
+          <button type="button" data-toggle="hotspot" class="conn-ov-item"><span data-sync="hotspot" class="tile-btn conn-ov-circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span><span style="font-size:12.5px;font-weight:600;">Acesso Pessoal</span><span id="subHotspot" style="font-size:11px;opacity:0.68;">Inativo</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay: Siri -->
+    <div id="siriOverlay" class="cc-overlay">
+      <div class="liquid-glass overlay-card" style="text-align:center;display:flex;flex-direction:column;gap:14px;">
+        <div class="siri-orb-big">
+          <div class="siri-halo"></div>
+          <div class="siri-core"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z"/></svg></div>
+        </div>
+        <div>
+          <div style="font-size:16px;font-weight:600;">Como posso ajudar?</div>
+          <div id="siriPromptText" style="font-size:12.5px;opacity:0.78;margin-top:4px;">Ouvindo em português…</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;">
+          <button type="button" data-siri-cmd="Ativar Modo Cinema" class="siri-chip">“Modo Cinema”</button>
+          <button type="button" data-siri-cmd="Brilho para 40%" class="siri-chip">“Brilho 40%”</button>
+          <button type="button" data-siri-cmd="Ligar lanterna" class="siri-chip">“Lanterna”</button>
+        </div>
+        <button type="button" data-close-overlay="siriOverlay" class="btn-ghost">Fechar</button>
+      </div>
+    </div>
+
+    <!-- Overlay: Energia -->
+    <div id="powerOverlay" class="cc-overlay">
+      <div style="width:100%;max-width:300px;display:flex;flex-direction:column;gap:16px;align-items:center;">
+        <div class="liquid-glass power-track" style="width:100%;">
+          <button id="powerConfirmBtn" type="button" class="power-knob" aria-label="Simular desligamento">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>
+          </button>
+          <span style="padding-left:34px;">Desligar (simulação)</span>
+        </div>
+        <button type="button" data-close-overlay="powerOverlay" class="liquid-glass" style="width:48px;height:48px;border-radius:9999px;font-size:18px;display:flex;align-items:center;justify-content:center;">✕</button>
+      </div>
+    </div>
+
+    <!-- Overlay: Editar Controles -->
+    <div id="editDrawerOverlay" class="cc-overlay">
+      <div class="liquid-glass overlay-card" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="ov-header" style="margin-bottom:0;">
+          <span style="font-size:15px;font-weight:600;">Controles &amp; Edição</span>
+          <button type="button" data-close-overlay="editDrawerOverlay" class="ov-close">✕</button>
+        </div>
+        <p style="margin:0;font-size:12.5px;opacity:0.78;line-height:1.45;">Ative o modo de edição (jiggle) para remover controles rápidos ou restaure o layout padrão.</p>
+        <button id="drawerToggleEditBtn" type="button" class="btn-primary">Ativar Modo Edição</button>
+        <button id="drawerRestoreTilesBtn" type="button" class="btn-ghost">Restaurar Controles</button>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet: Laboratório Liquid Glass -->
+    <div id="labOverlay" class="cc-overlay sheet-mode">
+      <div class="liquid-glass sheet-card">
+        <div class="ov-header" style="margin-bottom:6px;">
+          <div>
+            <div style="font-size:16px;font-weight:700;">Laboratório Liquid Glass</div>
+            <div style="font-size:11.5px;opacity:0.72;">Ajustes salvos automaticamente no app</div>
+          </div>
+          <button type="button" data-close-overlay="labOverlay" class="ov-close">✕</button>
+        </div>
+
+        <div class="lab-section-title">Aparência e Acessibilidade</div>
+        <div class="grid-2" style="gap:9px;">
+          <button id="labToggleDarkTint" type="button" class="lab-toggle-btn"><span>Vidro Escuro</span><span id="labDarkTintBadge" class="lab-badge">OFF</span></button>
+          <button id="labToggleReduce" type="button" class="lab-toggle-btn"><span>Reduzir Transp.</span><span id="labReduceBadge" class="lab-badge">OFF</span></button>
+          <button id="labToggleEdit" type="button" class="lab-toggle-btn"><span>Modo Edição</span><span id="labEditBadge" class="lab-badge">OFF</span></button>
+          <button id="labToggleCC" type="button" class="lab-toggle-btn"><span>Central Aberta</span><span id="labCCBadge" class="lab-badge on">ON</span></button>
+        </div>
+
+        <div class="lab-section-title">Papel de parede</div>
+        <div class="grid-4" style="gap:8px;">
+          <button type="button" data-wp="aurora" class="wp-swatch active"><span class="wp-swatch-box" style="background:linear-gradient(135deg,#38bdf8,#2dd4bf,#6366f1);"></span><span>Aurora</span></button>
+          <button type="button" data-wp="sunset" class="wp-swatch"><span class="wp-swatch-box" style="background:linear-gradient(135deg,#fb923c,#f43f5e,#4c1730);"></span><span>Sunset</span></button>
+          <button type="button" data-wp="obsidian" class="wp-swatch"><span class="wp-swatch-box" style="background:linear-gradient(135deg,#475569,#1e293b,#070a10);"></span><span>Obsidian</span></button>
+          <button type="button" data-wp="ocean" class="wp-swatch"><span class="wp-swatch-box" style="background:linear-gradient(135deg,#22d3ee,#0284c7,#0f766e);"></span><span>Ocean</span></button>
+        </div>
+
+        <div class="lab-section-title">Tokens Liquid Glass</div>
+        <label class="lab-slider-row"><div class="lab-slider-head"><span>Desfoque</span><span id="valBlur" style="color:#7dd3fc;font-variant-numeric:tabular-nums;">28px</span></div><input id="tokBlur" type="range" min="0" max="48" step="1" value="28" class="lab-range" /></label>
+        <label class="lab-slider-row"><div class="lab-slider-head"><span>Saturação</span><span id="valSat" style="color:#7dd3fc;font-variant-numeric:tabular-nums;">195%</span></div><input id="tokSat" type="range" min="100" max="280" step="5" value="195" class="lab-range" /></label>
+        <label class="lab-slider-row"><div class="lab-slider-head"><span>Opacidade do vidro</span><span id="valAlpha" style="color:#7dd3fc;font-variant-numeric:tabular-nums;">0.22</span></div><input id="tokAlpha" type="range" min="0.06" max="0.55" step="0.01" value="0.22" class="lab-range" /></label>
+        <label class="lab-slider-row"><div class="lab-slider-head"><span>Brilho do vidro</span><span id="valBright" style="color:#7dd3fc;font-variant-numeric:tabular-nums;">1.08</span></div><input id="tokBright" type="range" min="0.80" max="1.40" step="0.02" value="1.08" class="lab-range" /></label>
+        <label class="lab-slider-row"><div class="lab-slider-head"><span>Reflexo specular</span><span id="valSheen" style="color:#7dd3fc;font-variant-numeric:tabular-nums;">0.22</span></div><input id="tokSheen" type="range" min="0" max="0.65" step="0.01" value="0.22" class="lab-range" /></label>
+        <label class="lab-slider-row"><div class="lab-slider-head"><span>Rim Light superior</span><span id="valRim" style="color:#7dd3fc;font-variant-numeric:tabular-nums;">0.56</span></div><input id="tokRim" type="range" min="0" max="1" step="0.02" value="0.56" class="lab-range" /></label>
+
+        <div class="grid-2" style="margin-top:12px;gap:9px;">
+          <button id="copyTokensBtn" type="button" class="btn-primary">Copiar CSS</button>
+          <button id="resetTokensBtn" type="button" class="btn-ghost">Restaurar</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'ios27_cc_liquid_glass_v1';
+      const viewport = document.getElementById('iosViewport');
+      const wallpaper = document.getElementById('wallpaperLayer');
+      const ccBackdrop = document.getElementById('ccBackdrop');
+      const bridge = window.AndroidBridge || null;
+
+      function haptic(kind) {
+        try { if (bridge && bridge.haptic) bridge.haptic(kind || 'light'); } catch (_) {}
+      }
+
+      const defaults = {
+        wallpaper: 'aurora',
+        darkTint: false,
+        reduceTransparency: false,
+        brightness: 78,
+        volume: 56,
+        tokens: { blur: 28, sat: 195, alpha: 0.22, bright: 1.08, sheen: 0.22, rim: 0.56 }
+      };
+
+      function loadSaved() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(defaults));
+          const parsed = JSON.parse(raw);
+          return {
+            ...defaults,
+            ...parsed,
+            tokens: { ...defaults.tokens, ...(parsed.tokens || {}) }
+          };
+        } catch (_) {
+          return JSON.parse(JSON.stringify(defaults));
+        }
+      }
+
+      const saved = loadSaved();
+      function persist() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            wallpaper: state.wallpaper,
+            darkTint: state.darkTint,
+            reduceTransparency: state.reduceTransparency,
+            brightness: state.brightness,
+            volume: state.volume,
+            tokens: state.tokens
+          }));
+        } catch (_) {}
+      }
+
+      const state = {
+        ccOpen: true,
+        editMode: false,
+        darkTint: saved.darkTint,
+        reduceTransparency: saved.reduceTransparency,
+        wallpaper: saved.wallpaper,
+        page: 'favorites',
+        brightness: saved.brightness,
+        volume: saved.volume,
+        tokens: saved.tokens,
+        playing: false,
+        trackIndex: 0,
+        trackProgress: 34,
+        timerSeconds: 0,
+        timerInterval: null,
+        focusIndex: 0,
+        toggles: {
+          airplane: false, cellular: true, wifi: true, bluetooth: true,
+          airdrop: true, hotspot: false, rotation: false, mirror: false,
+          flashlight: false, timer: false, lowpower: false, recording: false
+        },
+        home: { lampSala: true, acQuarto: true, cortinas: false, fechadura: true }
+      };
+
+      // Ler volume real do aparelho caso disponível
+      try {
+        if (bridge && bridge.getVolume) {
+          const realVol = Number(bridge.getVolume());
+          if (!Number.isNaN(realVol) && realVol >= 0 && realVol <= 100) state.volume = realVol;
+        }
+      } catch (_) {}
+
+      const focusModes = [
+        { name: 'Desativado', active: false },
+        { name: 'Não Perturbe', active: true },
+        { name: 'Trabalho', active: true },
+        { name: 'Sono', active: true }
+      ];
+      const tracks = [
+        { title: 'Vidro Líquido', artist: 'Aurora Synth', total: 211, grad: 'linear-gradient(135deg,#38bdf8,#818cf8 55%,#f472b6)' },
+        { title: 'Horizonte Titânio', artist: 'Brisa Digital', total: 194, grad: 'linear-gradient(135deg,#fb923c,#f43f5e 55%,#a855f7)' },
+        { title: 'Neblina Oceânica', artist: 'Maré Lo-Fi', total: 248, grad: 'linear-gradient(135deg,#2dd4bf,#0284c7 55%,#1d4ed8)' }
+      ];
+      const toggleColors = {
+        airplane: 'active-orange', cellular: 'active-green', wifi: 'active-blue',
+        bluetooth: 'active-blue', airdrop: 'active-blue', hotspot: 'active-green',
+        rotation: 'active-white', mirror: 'active-blue', flashlight: 'active-yellow',
+        timer: 'active-orange', lowpower: 'active-yellow', recording: 'active-red'
+      };
+      const toggleLabels = {
+        airplane: ['Modo Avião', 'Ativado', 'Desativado'],
+        cellular: ['Dados Celulares', '5G Ativo', 'Desativado'],
+        wifi: ['Wi-Fi', 'LiquidNet_6E', 'Desativado'],
+        bluetooth: ['Bluetooth', 'AirPods Pro', 'Desativado'],
+        airdrop: ['AirDrop', 'Contatos', 'Desativado'],
+        hotspot: ['Acesso Pessoal', 'Ativo', 'Inativo'],
+        rotation: ['Rotação', 'Bloqueada', 'Livre'],
+        mirror: ['Espelhar Tela', 'Apple TV', 'Inativo'],
+        flashlight: ['Lanterna', 'Ligada', 'Desligada'],
+        timer: ['Timer 5 min', 'Iniciado', 'Cancelado'],
+        lowpower: ['Baixo Consumo', 'Ativado', 'Desativado'],
+        recording: ['Gravação', 'Gravando', 'Parada']
+      };
+
+      function updateClock() {
+        const now = new Date();
+        const str = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        document.getElementById('homeClock').textContent = str;
+      }
+      updateClock();
+      setInterval(updateClock, 30000);
+
+      function formatSec(sec) {
+        return `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+      }
+
+      // Dynamic Island feedback
+      let islandTimer = null;
+      const island = document.getElementById('dynamicIsland');
+      const islandEq = document.getElementById('islandEq');
+      const islandText = document.getElementById('islandText');
+      const islandRight = document.getElementById('islandRight');
+
+      function showIslandMessage(text, right = '', duration = 2200) {
+        clearTimeout(islandTimer);
+        island.classList.add('expanded');
+        islandEq.classList.toggle('eq-paused', !state.playing);
+        islandText.textContent = text;
+        islandRight.textContent = right;
+        if (duration > 0) {
+          islandTimer = setTimeout(() => {
+            if (state.playing) {
+              islandText.textContent = tracks[state.trackIndex].title;
+              islandRight.textContent = 'Tocando';
+              islandEq.classList.remove('eq-paused');
+            } else if (state.timerSeconds > 0) {
+              islandText.textContent = 'Timer';
+              islandRight.textContent = formatSec(state.timerSeconds);
+            } else {
+              island.classList.remove('expanded');
+            }
+          }, duration);
+        }
+      }
+
+      island.addEventListener('click', () => {
+        haptic('light');
+        if (island.classList.contains('expanded')) { setPage('media'); setCCOpen(true); }
+        else { showIslandMessage(tracks[state.trackIndex].title, state.playing ? 'Tocando' : 'Pausado', 2200); }
+      });
+
+      // Reflexo specular
+      viewport.addEventListener('pointermove', (e) => {
+        viewport.querySelectorAll('.liquid-glass').forEach((card) => {
+          const r = card.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          card.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+          card.style.setProperty('--my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+        });
+      });
+
+      function syncToggles() {
+        Object.keys(state.toggles).forEach((key) => {
+          const on = state.toggles[key];
+          const color = toggleColors[key];
+          document.querySelectorAll(`[data-toggle="${key}"], [data-sync="${key}"]`).forEach((el) => {
+            if (!el.classList.contains('tile-btn')) return;
+            el.classList.remove('active-white','active-blue','active-green','active-orange','active-yellow','active-indigo','active-red');
+            if (on && color) el.classList.add(color);
+          });
+        });
+        document.getElementById('miniBt').style.background = state.toggles.bluetooth ? '#38bdf8' : 'rgba(255,255,255,0.22)';
+        document.getElementById('miniAirdrop').style.background = state.toggles.airdrop ? '#7dd3fc' : 'rgba(255,255,255,0.22)';
+        document.getElementById('miniHotspot').style.background = state.toggles.hotspot ? '#4ade80' : 'rgba(255,255,255,0.22)';
+        document.getElementById('subAirplane').textContent = state.toggles.airplane ? 'Ativado' : 'Desativado';
+        document.getElementById('subCellular').textContent = state.toggles.cellular ? '5G Ativo' : 'Desativado';
+        document.getElementById('subWifi').textContent = state.toggles.wifi ? 'LiquidNet_6E' : 'Desativado';
+        document.getElementById('subBluetooth').textContent = state.toggles.bluetooth ? 'AirPods Pro' : 'Desativado';
+        document.getElementById('subAirdrop').textContent = state.toggles.airdrop ? 'Contatos' : 'Desativado';
+        document.getElementById('subHotspot').textContent = state.toggles.hotspot ? 'Ativo' : 'Inativo';
+        viewport.classList.toggle('flashlight-on', state.toggles.flashlight);
+        document.getElementById('recDotIcon').classList.toggle('rec-dot', state.toggles.recording);
+        document.getElementById('recSubLabel').textContent = state.toggles.recording ? 'gravando…' : 'tela';
+      }
+
+      document.addEventListener('click', (e) => {
+        const toggleEl = e.target.closest('[data-toggle]');
+        if (toggleEl && !e.target.closest('.remove-badge') && !state.editMode) {
+          haptic('light');
+          const key = toggleEl.dataset.toggle;
+          state.toggles[key] = !state.toggles[key];
+          if (key === 'airplane' && state.toggles.airplane) {
+            state.toggles.cellular = false; state.toggles.wifi = false;
+          } else if ((key === 'cellular' || key === 'wifi') && state.toggles[key]) {
+            state.toggles.airplane = false;
+          }
+          if (key === 'flashlight') {
+            try { if (bridge && bridge.setFlashlight) bridge.setFlashlight(state.toggles.flashlight); } catch (_) {}
+          }
+          if (key === 'timer') {
+            clearInterval(state.timerInterval);
+            if (state.toggles.timer) {
+              state.timerSeconds = 300;
+              state.timerInterval = setInterval(() => {
+                state.timerSeconds = Math.max(0, state.timerSeconds - 1);
+                if (state.timerSeconds === 0) {
+                  clearInterval(state.timerInterval);
+                  state.toggles.timer = false;
+                  syncToggles();
+                  showIslandMessage('Timer concluído', '0:00');
+                  haptic('heavy');
+                }
+              }, 1000);
+            } else {
+              state.timerSeconds = 0;
+            }
+          }
+          syncToggles();
+          const info = toggleLabels[key];
+          if (info) showIslandMessage(info[0], state.toggles[key] ? info[1] : info[2]);
+          return;
+        }
+
+        const actionEl = e.target.closest('[data-action]');
+        if (actionEl && !state.editMode) {
+          haptic('light');
+          const act = actionEl.dataset.action;
+          showIslandMessage(act === 'camera' ? 'Câmera pronta' : 'Calculadora aberta', 'Atalho');
+          return;
+        }
+
+        const mediaEl = e.target.closest('[data-media]');
+        if (mediaEl) {
+          haptic('light');
+          const cmd = mediaEl.dataset.media;
+          if (cmd === 'play') {
+            state.playing = !state.playing;
+            updateMediaUI();
+            showIslandMessage(tracks[state.trackIndex].title, state.playing ? 'Tocando' : 'Pausado', state.playing ? 0 : 1800);
+          } else if (cmd === 'next') {
+            state.trackIndex = (state.trackIndex + 1) % tracks.length;
+            state.trackProgress = 0; updateMediaUI();
+            showIslandMessage(tracks[state.trackIndex].title, 'Próxima');
+          } else if (cmd === 'prev') {
+            state.trackIndex = (state.trackIndex - 1 + tracks.length) % tracks.length;
+            state.trackProgress = 0; updateMediaUI();
+            showIslandMessage(tracks[state.trackIndex].title, 'Anterior');
+          }
+          return;
+        }
+
+        const pageBtn = e.target.closest('[data-page]');
+        if (pageBtn) { haptic('light'); setPage(pageBtn.dataset.page); return; }
+
+        const closeOv = e.target.closest('[data-close-overlay]');
+        if (closeOv) { haptic('light'); document.getElementById(closeOv.dataset.closeOverlay).classList.remove('open'); return; }
+
+        const removeBtn = e.target.closest('[data-remove]');
+        if (removeBtn) {
+          haptic('medium');
+          const wrap = viewport.querySelector(`[data-tile-id="${removeBtn.dataset.remove}"]`);
+          if (wrap) wrap.style.display = 'none';
+          showIslandMessage('Controle removido', '+ p/ restaurar');
+          return;
+        }
+
+        const outputBtn = e.target.closest('[data-output]');
+        if (outputBtn) {
+          haptic('light');
+          const out = outputBtn.dataset.output;
+          document.getElementById('audioOutputLabel').textContent = out;
+          document.querySelectorAll('[data-output]').forEach((b) => {
+            const active = b.dataset.output === out;
+            b.classList.toggle('active', active);
+            b.lastElementChild.textContent = active ? 'Ativo' : '';
+            b.lastElementChild.style.color = active ? '#7dd3fc' : '';
+          });
+          showIslandMessage('Áudio', out);
+          return;
+        }
+
+        const homeBtn = e.target.closest('[data-home]');
+        if (homeBtn) {
+          haptic('light');
+          const key = homeBtn.dataset.home;
+          state.home[key] = !state.home[key];
+          const on = state.home[key];
+          homeBtn.classList.remove('active-yellow', 'active-blue', 'active-green');
+          if (key === 'lampSala') { if (on) homeBtn.classList.add('active-yellow'); homeBtn.children[1].children[1].textContent = on ? 'Ligada' : 'Desligada'; }
+          if (key === 'acQuarto') { if (on) homeBtn.classList.add('active-blue'); homeBtn.children[1].children[1].textContent = on ? 'Resfriando' : 'Desligado'; }
+          if (key === 'cortinas') { if (on) homeBtn.classList.add('active-blue'); homeBtn.children[0].children[1].textContent = on ? 'Abert.' : 'Fech.'; homeBtn.children[1].children[1].textContent = on ? 'Abertas' : 'Fechadas'; }
+          if (key === 'fechadura') { if (on) homeBtn.classList.add('active-green'); homeBtn.children[0].children[1].textContent = on ? 'OK' : '!'; homeBtn.children[1].children[1].textContent = on ? 'Trancada' : 'Destrancada'; }
+          showIslandMessage('Casa', on ? 'Ativado' : 'Desativado');
+          return;
+        }
+
+        const sceneBtn = e.target.closest('[data-scene]');
+        if (sceneBtn) { haptic('light'); showIslandMessage(`Cena ${sceneBtn.dataset.scene}`, 'Aplicada'); return; }
+
+        const siriCmd = e.target.closest('[data-siri-cmd]');
+        if (siriCmd) {
+          haptic('medium');
+          const cmd = siriCmd.dataset.siriCmd;
+          document.getElementById('siriPromptText').textContent = `Executando: “${cmd}”`;
+          if (cmd.includes('40%')) setBrightness(40);
+          if (cmd.includes('lanterna')) {
+            state.toggles.flashlight = true;
+            try { if (bridge && bridge.setFlashlight) bridge.setFlashlight(true); } catch (_) {}
+            syncToggles();
+          }
+          setTimeout(() => document.getElementById('siriOverlay').classList.remove('open'), 800);
+          showIslandMessage('Siri', cmd);
+        }
+      });
+
+      document.getElementById('focusPillBtn').addEventListener('click', () => {
+        if (state.editMode) return;
+        haptic('light');
+        state.focusIndex = (state.focusIndex + 1) % focusModes.length;
+        const fm = focusModes[state.focusIndex];
+        document.getElementById('focusLabel').textContent = fm.name;
+        document.getElementById('focusPillBtn').classList.toggle('active-indigo', fm.active);
+        showIslandMessage('Foco', fm.name);
+      });
+
+      document.getElementById('expandConnBtn').addEventListener('click', (e) => { e.stopPropagation(); haptic('light'); document.getElementById('connOverlay').classList.add('open'); });
+      document.getElementById('airplayQuickBtn').addEventListener('click', () => { haptic('light'); setPage('media'); });
+      document.getElementById('siriTriggerBtn').addEventListener('click', () => { if (state.editMode) return; haptic('medium'); document.getElementById('siriPromptText').textContent = 'Ouvindo em português…'; document.getElementById('siriOverlay').classList.add('open'); });
+      document.getElementById('ccPowerBtn').addEventListener('click', () => { haptic('medium'); document.getElementById('powerOverlay').classList.add('open'); });
+      document.getElementById('powerConfirmBtn').addEventListener('click', () => { haptic('heavy'); document.getElementById('powerOverlay').classList.remove('open'); showIslandMessage('Simulação', 'Energia OK'); });
+      document.getElementById('ccAddBtn').addEventListener('click', () => { haptic('light'); document.getElementById('editDrawerOverlay').classList.add('open'); });
+      document.getElementById('ccEditToggleBtn').addEventListener('click', () => { haptic('light'); setEditMode(false); });
+      document.getElementById('openLabBtn').addEventListener('click', () => { haptic('light'); document.getElementById('labOverlay').classList.add('open'); });
+      document.getElementById('openLabFromHome').addEventListener('click', () => { haptic('light'); document.getElementById('labOverlay').classList.add('open'); });
+      document.getElementById('drawerToggleEditBtn').addEventListener('click', () => { haptic('light'); setEditMode(!state.editMode); document.getElementById('editDrawerOverlay').classList.remove('open'); });
+      document.getElementById('drawerRestoreTilesBtn').addEventListener('click', () => { haptic('light'); viewport.querySelectorAll('.cc-tile-wrap').forEach((w) => { w.style.display = ''; }); document.getElementById('editDrawerOverlay').classList.remove('open'); showIslandMessage('Controles', 'Restaurados'); });
+
+      document.querySelectorAll('.cc-overlay').forEach((ov) => {
+        ov.addEventListener('click', (e) => { if (e.target === ov) ov.classList.remove('open'); });
+      });
+
+      const pageMeta = {
+        favorites: { id: 'ccPageFavorites', label: 'Favoritos' },
+        media: { id: 'ccPageMedia', label: 'Mídia' },
+        home: { id: 'ccPageHome', label: 'Casa' }
+      };
+      function setPage(page) {
+        state.page = page;
+        document.querySelectorAll('.cc-page').forEach((p) => p.classList.remove('active'));
+        document.getElementById(pageMeta[page].id).classList.add('active');
+        document.getElementById('ccPageLabel').textContent = pageMeta[page].label;
+        document.querySelectorAll('.page-tab').forEach((t) => t.classList.toggle('active', t.dataset.page === page));
+      }
+
+      function setCCOpen(open) {
+        state.ccOpen = open;
+        ccBackdrop.classList.toggle('cc-closed', !open);
+        viewport.classList.toggle('cc-is-open', open);
+        const badge = document.getElementById('labCCBadge');
+        badge.textContent = open ? 'ON' : 'OFF';
+        badge.classList.toggle('on', open);
+        if (!open) {
+          document.querySelectorAll('.cc-overlay').forEach((ov) => ov.classList.remove('open'));
+          setEditMode(false);
+        }
+      }
+      document.getElementById('homeBarCloseCC').addEventListener('click', () => { haptic('light'); setCCOpen(false); });
+      document.getElementById('openCCFromHome').addEventListener('click', () => { haptic('light'); setCCOpen(true); });
+
+      function updateMediaUI() {
+        const t = tracks[state.trackIndex];
+        document.getElementById('trackTitleMini').textContent = t.title;
+        document.getElementById('trackArtistMini').textContent = t.artist;
+        document.getElementById('trackTitleLarge').textContent = t.title;
+        document.getElementById('trackArtistLarge').textContent = `${t.artist} · iOS 27`;
+        document.getElementById('albumArtMini').style.background = t.grad;
+        document.getElementById('albumArtLarge').style.background = t.grad;
+        const pMini = state.playing
+          ? '<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4.2" height="16" rx="1"/><rect x="13.8" y="4" width="4.2" height="16" rx="1"/></svg>'
+          : '<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+        const pLg = state.playing
+          ? '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4.2" height="16" rx="1"/><rect x="13.8" y="4" width="4.2" height="16" rx="1"/></svg>'
+          : '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>';
+        document.getElementById('mediaPlayBtnMini').innerHTML = pMini;
+        document.getElementById('mediaPlayBtnLarge').innerHTML = pLg;
+        islandEq.classList.toggle('eq-paused', !state.playing);
+        document.getElementById('trackProgressMini').style.width = `${state.trackProgress}%`;
+        document.getElementById('mediaScrubber').value = Math.round(state.trackProgress);
+        document.getElementById('mediaTimeCur').textContent = formatSec((state.trackProgress / 100) * t.total);
+        document.getElementById('mediaTimeTotal').textContent = formatSec(t.total);
+      }
+      document.getElementById('mediaScrubber').addEventListener('input', (e) => { state.trackProgress = Number(e.target.value); updateMediaUI(); });
+      setInterval(() => {
+        if (!state.playing) return;
+        const t = tracks[state.trackIndex];
+        state.trackProgress += (100 / t.total);
+        if (state.trackProgress >= 100) { state.trackIndex = (state.trackIndex + 1) % tracks.length; state.trackProgress = 0; }
+        updateMediaUI();
+      }, 1000);
+      updateMediaUI();
+
+      // Sliders verticais (com ponte nativa Android)
+      function setBrightness(val, syncNative = true) {
+        const v = Math.max(0, Math.min(100, Math.round(val)));
+        state.brightness = v;
+        document.getElementById('brightnessFill').style.height = `${v}%`;
+        document.getElementById('brightnessPct').textContent = `${v}%`;
+        document.getElementById('brightnessSlider').setAttribute('aria-valuenow', v);
+        viewport.style.setProperty('--screen-brightness', (0.30 + (v / 100) * 0.85).toFixed(2));
+        document.getElementById('brightnessIcon').style.color = v > 18 ? '#0f172a' : '#f8fafc';
+        document.getElementById('brightnessPct').style.color = v > 84 ? '#0f172a' : '#ffffff';
+        if (syncNative) {
+          try { if (bridge && bridge.setBrightness) bridge.setBrightness(v); } catch (_) {}
+        }
+        persist();
+      }
+      function setVolume(val, syncNative = true) {
+        const v = Math.max(0, Math.min(100, Math.round(val)));
+        state.volume = v;
+        document.getElementById('volumeFill').style.height = `${v}%`;
+        document.getElementById('volumePct').textContent = `${v}%`;
+        document.getElementById('volumeSlider').setAttribute('aria-valuenow', v);
+        document.getElementById('volumeIcon').style.color = v > 18 ? '#0f172a' : '#f8fafc';
+        document.getElementById('volumePct').style.color = v > 84 ? '#0f172a' : '#ffffff';
+        document.getElementById('volWave1').style.opacity = v > 8 ? '1' : '0';
+        document.getElementById('volWave2').style.opacity = v > 52 ? '1' : '0';
+        if (syncNative) {
+          try { if (bridge && bridge.setVolume) bridge.setVolume(v); } catch (_) {}
+        }
+        persist();
+      }
+      function bindVerticalSlider(el, onChange) {
+        let dragging = false;
+        function update(e) {
+          const r = el.getBoundingClientRect();
+          const raw = (r.bottom - e.clientY) / r.height;
+          el.classList.toggle('stretching-up', raw > 1.03);
+          el.classList.toggle('stretching-down', raw < -0.03);
+          onChange(raw * 100);
+        }
+        el.addEventListener('pointerdown', (e) => { dragging = true; el.classList.add('dragging'); el.setPointerCapture(e.pointerId); haptic('light'); update(e); });
+        el.addEventListener('pointermove', (e) => { if (dragging) update(e); });
+        function stop() { dragging = false; el.classList.remove('dragging', 'stretching-up', 'stretching-down'); }
+        el.addEventListener('pointerup', stop);
+        el.addEventListener('pointercancel', stop);
+      }
+      bindVerticalSlider(document.getElementById('brightnessSlider'), (v) => setBrightness(v, true));
+      bindVerticalSlider(document.getElementById('volumeSlider'), (v) => setVolume(v, true));
+
+      // Lab controls
+      function setEditMode(on) {
+        state.editMode = on;
+        viewport.classList.toggle('edit-mode', on);
+        document.getElementById('ccEditToggleBtn').classList.toggle('show', on);
+        document.getElementById('drawerToggleEditBtn').textContent = on ? 'Sair do Modo Edição' : 'Ativar Modo Edição';
+        const b = document.getElementById('labEditBadge');
+        b.textContent = on ? 'ON' : 'OFF'; b.classList.toggle('on', on);
+      }
+      function setDarkTint(on) {
+        state.darkTint = on;
+        viewport.classList.toggle('ios-dark-tint', on);
+        const b = document.getElementById('labDarkTintBadge');
+        b.textContent = on ? 'ON' : 'OFF'; b.classList.toggle('on', on);
+        persist();
+      }
+      function setReduceTransparency(on) {
+        state.reduceTransparency = on;
+        viewport.classList.toggle('reduce-transparency', on);
+        const b = document.getElementById('labReduceBadge');
+        b.textContent = on ? 'ON' : 'OFF'; b.classList.toggle('on', on);
+        persist();
+      }
+      function setWallpaper(wp) {
+        state.wallpaper = wp;
+        wallpaper.className = `wallpaper-layer wallpaper-${wp}`;
+        document.querySelectorAll('.wp-swatch').forEach((s) => s.classList.toggle('active', s.dataset.wp === wp));
+        persist();
+      }
+      function applyTokens() {
+        const t = {
+          blur: Number(document.getElementById('tokBlur').value),
+          sat: Number(document.getElementById('tokSat').value),
+          alpha: Number(document.getElementById('tokAlpha').value),
+          bright: Number(document.getElementById('tokBright').value),
+          sheen: Number(document.getElementById('tokSheen').value),
+          rim: Number(document.getElementById('tokRim').value)
+        };
+        state.tokens = t;
+        viewport.style.setProperty('--lg-blur', `${t.blur}px`);
+        viewport.style.setProperty('--lg-sat', `${t.sat}%`);
+        viewport.style.setProperty('--lg-bg-alpha', t.alpha.toFixed(2));
+        viewport.style.setProperty('--lg-bright', t.bright.toFixed(2));
+        viewport.style.setProperty('--lg-sheen-opacity', t.sheen.toFixed(2));
+        viewport.style.setProperty('--lg-rim-top', t.rim.toFixed(2));
+        document.getElementById('valBlur').textContent = `${t.blur}px`;
+        document.getElementById('valSat').textContent = `${t.sat}%`;
+        document.getElementById('valAlpha').textContent = t.alpha.toFixed(2);
+        document.getElementById('valBright').textContent = t.bright.toFixed(2);
+        document.getElementById('valSheen').textContent = t.sheen.toFixed(2);
+        document.getElementById('valRim').textContent = t.rim.toFixed(2);
+        persist();
+      }
+
+      document.getElementById('labToggleDarkTint').addEventListener('click', () => { haptic('light'); setDarkTint(!state.darkTint); });
+      document.getElementById('labToggleReduce').addEventListener('click', () => { haptic('light'); setReduceTransparency(!state.reduceTransparency); });
+      document.getElementById('labToggleEdit').addEventListener('click', () => { haptic('light'); if (!state.ccOpen) setCCOpen(true); setEditMode(!state.editMode); });
+      document.getElementById('labToggleCC').addEventListener('click', () => { haptic('light'); setCCOpen(!state.ccOpen); });
+      document.querySelectorAll('.wp-swatch').forEach((s) => s.addEventListener('click', () => { haptic('light'); setWallpaper(s.dataset.wp); }));
+      ['tokBlur','tokSat','tokAlpha','tokBright','tokSheen','tokRim'].forEach((id) => document.getElementById(id).addEventListener('input', applyTokens));
+
+      document.getElementById('resetTokensBtn').addEventListener('click', () => {
+        haptic('medium');
+        document.getElementById('tokBlur').value = defaults.tokens.blur;
+        document.getElementById('tokSat').value = defaults.tokens.sat;
+        document.getElementById('tokAlpha').value = defaults.tokens.alpha;
+        document.getElementById('tokBright').value = defaults.tokens.bright;
+        document.getElementById('tokSheen').value = defaults.tokens.sheen;
+        document.getElementById('tokRim').value = defaults.tokens.rim;
+        setWallpaper(defaults.wallpaper);
+        setDarkTint(false);
+        setReduceTransparency(false);
+        setEditMode(false);
+        applyTokens();
+        showIslandMessage('Padrões', 'Restaurados');
+      });
+
+      document.getElementById('copyTokensBtn').addEventListener('click', async () => {
+        haptic('light');
+        const t = state.tokens;
+        const css = `.ios-viewport {\n  --lg-blur: ${t.blur}px;\n  --lg-sat: ${t.sat}%;\n  --lg-bright: ${t.bright.toFixed(2)};\n  --lg-bg-alpha: ${t.alpha.toFixed(2)};\n  --lg-rim-top: ${t.rim.toFixed(2)};\n  --lg-sheen-opacity: ${t.sheen.toFixed(2)};\n}`;
+        try { await navigator.clipboard.writeText(css); showIslandMessage('Tokens CSS', 'Copiados'); }
+        catch (_) { showIslandMessage('Tokens CSS', 'Pronto'); }
+      });
+
+      // Handler do botão Voltar do Android
+      window.__handleAndroidBack = function () {
+        const openOverlay = document.querySelector('.cc-overlay.open');
+        if (openOverlay) { openOverlay.classList.remove('open'); return true; }
+        if (state.editMode) { setEditMode(false); return true; }
+        if (state.page !== 'favorites' && state.ccOpen) { setPage('favorites'); return true; }
+        if (state.ccOpen) { setCCOpen(false); return true; }
+        return false;
+      };
+
+      // Inicializa estado salvo
+      document.getElementById('tokBlur').value = state.tokens.blur;
+      document.getElementById('tokSat').value = state.tokens.sat;
+      document.getElementById('tokAlpha').value = state.tokens.alpha;
+      document.getElementById('tokBright').value = state.tokens.bright;
+      document.getElementById('tokSheen').value = state.tokens.sheen;
+      document.getElementById('tokRim').value = state.tokens.rim;
+      setWallpaper(state.wallpaper);
+      setDarkTint(state.darkTint);
+      setReduceTransparency(state.reduceTransparency);
+      applyTokens();
+      setBrightness(state.brightness, false);
+      setVolume(state.volume, false);
+      syncToggles();
+    })();
+  </script>
+</body>
+</html>

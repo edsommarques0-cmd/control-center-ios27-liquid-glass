@@ -1,0 +1,12 @@
+# Build outputs & Android signing keys
+build/
+*.apk
+*.aab
+*.jks
+*.keystore
+*.idsig
+
+# Local / editor files
+.DS_Store
+*.log
+local.properties
