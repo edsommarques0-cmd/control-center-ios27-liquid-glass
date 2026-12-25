@@ -11,87 +11,137 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.ScrollView;
+import android.widget.TextView;
 
 public class MainActivity extends Activity {
 
+    private static final String TAG = "ControlCenter";
     private WebView webView;
     private String torchCameraId = null;
+    private boolean torchChecked = false;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        configureEdgeToEdge();
-        detectTorchCamera();
+        try {
+            webView = new WebView(this);
+            webView.setBackgroundColor(Color.parseColor("#090d16"));
+            webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            webView.setVerticalScrollBarEnabled(false);
+            webView.setHorizontalScrollBarEnabled(false);
 
-        webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#090d16"));
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        webView.setVerticalScrollBarEnabled(false);
-        webView.setHorizontalScrollBarEnabled(false);
+            WebSettings settings = webView.getSettings();
+            settings.setJavaScriptEnabled(true);
+            settings.setDomStorageEnabled(true);
+            settings.setLoadWithOverviewMode(true);
+            settings.setUseWideViewPort(true);
+            settings.setBuiltInZoomControls(false);
+            settings.setDisplayZoomControls(false);
+            settings.setSupportZoom(false);
+            settings.setMediaPlaybackRequiresUserGesture(false);
+            settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
 
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
-        settings.setDatabaseEnabled(true);
-        settings.setLoadWithOverviewMode(true);
-        settings.setUseWideViewPort(true);
-        settings.setBuiltInZoomControls(false);
-        settings.setDisplayZoomControls(false);
-        settings.setSupportZoom(false);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+            webView.setWebViewClient(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    ? new SafeWebViewClientApi26()
+                    : new SafeWebViewClient());
+            webView.setWebChromeClient(new WebChromeClient());
+            webView.addJavascriptInterface(new AndroidBridge(this), "AndroidBridge");
 
-        webView.setWebViewClient(new WebViewClient());
-        webView.setWebChromeClient(new WebChromeClient());
-        webView.addJavascriptInterface(new AndroidBridge(this), "AndroidBridge");
-
-        setContentView(webView);
-        webView.loadUrl("file:///android_asset/index.html");
-    }
-
-    private void configureEdgeToEdge() {
-        Window window = getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(Color.TRANSPARENT);
-        window.setNavigationBarColor(Color.TRANSPARENT);
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false);
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller != null) {
-                controller.setSystemBarsAppearance(
-                        0,
-                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                );
-            }
-        } else {
-            View decor = window.getDecorView();
-            decor.setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            );
+            setContentView(webView);
+            configureEdgeToEdgeSafe();
+            webView.loadUrl("file:///android_asset/index.html");
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to initialize WebView", t);
+            showErrorFallback(t);
         }
     }
 
-    private void detectTorchCamera() {
+    private void configureEdgeToEdgeSafe() {
+        try {
+            final Window window = getWindow();
+            if (window == null) return;
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            window.setStatusBarColor(Color.TRANSPARENT);
+            window.setNavigationBarColor(Color.TRANSPARENT);
+
+            final View decor = window.getDecorView();
+            if (decor == null) return;
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                decor.post(() -> {
+                    try {
+                        EdgeToEdgeApi30.apply(window);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "Edge-to-edge API30 failed", t);
+                    }
+                });
+            } else {
+                decor.setSystemUiVisibility(
+                        View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                );
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Edge-to-edge setup skipped", t);
+        }
+    }
+
+    private static final class EdgeToEdgeApi30 {
+        static void apply(Window window) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                window.setDecorFitsSystemWindows(false);
+                WindowInsetsController controller = window.getInsetsController();
+                if (controller != null) {
+                    controller.setSystemBarsAppearance(
+                            0,
+                            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                    );
+                }
+            }
+        }
+    }
+
+    private void showErrorFallback(Throwable t) {
+        try {
+            ScrollView scroll = new ScrollView(this);
+            scroll.setBackgroundColor(Color.parseColor("#0b0f17"));
+            TextView tv = new TextView(this);
+            tv.setTextColor(Color.WHITE);
+            tv.setTextSize(14f);
+            tv.setPadding(48, 96, 48, 96);
+            tv.setTextIsSelectable(true);
+            tv.setText("Erro ao iniciar o app:\n\n" + Log.getStackTraceString(t));
+            scroll.addView(tv);
+            setContentView(scroll);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private String getTorchCameraId() {
+        if (torchChecked) return torchCameraId;
+        torchChecked = true;
         try {
             CameraManager cm = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
-            if (cm == null) return;
+            if (cm == null) return null;
             for (String id : cm.getCameraIdList()) {
                 CameraCharacteristics c = cm.getCameraCharacteristics(id);
                 Boolean hasFlash = c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
@@ -99,37 +149,74 @@ public class MainActivity extends Activity {
                 if (Boolean.TRUE.equals(hasFlash) && facing != null
                         && facing == CameraCharacteristics.LENS_FACING_BACK) {
                     torchCameraId = id;
-                    return;
+                    return id;
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Log.w(TAG, "Torch detection failed", t);
         }
+        return null;
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (webView == null) {
-            super.onBackPressed();
-            return;
-        }
-        webView.evaluateJavascript(
-                "window.__handleAndroidBack ? window.__handleAndroidBack() : false",
-                value -> {
-                    if (!"true".equals(value)) {
-                        MainActivity.super.onBackPressed();
+        try {
+            if (webView == null) {
+                super.onBackPressed();
+                return;
+            }
+            webView.evaluateJavascript(
+                    "window.__handleAndroidBack ? window.__handleAndroidBack() : false",
+                    value -> {
+                        if (!"true".equals(value)) {
+                            try {
+                                MainActivity.super.onBackPressed();
+                            } catch (Throwable ignored) {
+                                finish();
+                            }
+                        }
                     }
-                }
-        );
+            );
+        } catch (Throwable ignored) {
+            finish();
+        }
     }
 
     @Override
     protected void onDestroy() {
-        if (webView != null) {
-            webView.destroy();
-            webView = null;
+        try {
+            if (webView != null) {
+                webView.destroy();
+                webView = null;
+            }
+        } catch (Throwable ignored) {
         }
         super.onDestroy();
+    }
+
+    private class SafeWebViewClient extends WebViewClient {
+        @Override
+        public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+            Log.w(TAG, "WebView error: " + (error != null ? error.getDescription() : "unknown"));
+        }
+    }
+
+    private final class SafeWebViewClientApi26 extends SafeWebViewClient {
+        @Override
+        public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            Log.e(TAG, "WebView render process gone, recreating activity");
+            try {
+                if (webView != null) {
+                    webView.destroy();
+                    webView = null;
+                }
+                recreate();
+            } catch (Throwable ignored) {
+                finish();
+            }
+            return true;
+        }
     }
 
     private final class AndroidBridge {
@@ -143,9 +230,14 @@ public class MainActivity extends Activity {
         public void setBrightness(final int percent) {
             final int clamped = Math.max(0, Math.min(100, percent));
             runOnUiThread(() -> {
-                WindowManager.LayoutParams lp = getWindow().getAttributes();
-                lp.screenBrightness = 0.08f + (clamped / 100f) * 0.92f;
-                getWindow().setAttributes(lp);
+                try {
+                    Window w = getWindow();
+                    if (w == null) return;
+                    WindowManager.LayoutParams lp = w.getAttributes();
+                    lp.screenBrightness = 0.08f + (clamped / 100f) * 0.92f;
+                    w.setAttributes(lp);
+                } catch (Throwable ignored) {
+                }
             });
         }
 
@@ -178,11 +270,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean setFlashlight(boolean on) {
-            if (torchCameraId == null) return false;
+            String camId = getTorchCameraId();
+            if (camId == null) return false;
             try {
                 CameraManager cm = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
                 if (cm == null) return false;
-                cm.setTorchMode(torchCameraId, on);
+                cm.setTorchMode(camId, on);
                 return true;
             } catch (Throwable ignored) {
                 return false;

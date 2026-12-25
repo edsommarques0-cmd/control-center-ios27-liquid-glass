@@ -42,13 +42,13 @@ find "$BUILD_DIR/classes" -name "*.class" > "$BUILD_DIR/classes.txt"
   --output "$BUILD_DIR/dex" \
   $(cat "$BUILD_DIR/classes.txt")
 
-echo "[5/7] Adicionando classes.dex ao APK..."
-(cd "$BUILD_DIR/dex" && zip -q -j "$BUILD_DIR/unsigned.apk" classes.dex)
+echo "[5/7] Adicionando classes.dex ao APK (sem compressão)..."
+(cd "$BUILD_DIR/dex" && zip -0 -q -j "$BUILD_DIR/unsigned.apk" classes.dex)
 
 echo "[6/7] Alinhando APK (zipalign)..."
 "$BUILD_TOOLS/zipalign" -p -f 4 "$BUILD_DIR/unsigned.apk" "$BUILD_DIR/aligned.apk"
 
-echo "[7/7] Assinando APK (apksigner)..."
+echo "[7/7] Assinando APK (apksigner v1+v2+v3)..."
 if [ ! -f "$KEYSTORE" ]; then
   keytool -genkeypair -v \
     -keystore "$KEYSTORE" \
@@ -66,6 +66,9 @@ fi
   --ks-pass pass:android123 \
   --key-pass pass:android123 \
   --ks-key-alias liquidglass \
+  --v1-signing-enabled true \
+  --v2-signing-enabled true \
+  --v3-signing-enabled true \
   --out "$OUT_APK" \
   "$BUILD_DIR/aligned.apk"
 
